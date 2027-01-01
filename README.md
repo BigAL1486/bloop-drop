@@ -2,7 +2,9 @@
 
 Tactile browser physics drop-and-merge arcade game built with plain HTML5 Canvas, a sub-stepped 2D circle physics engine, expressive animated faces, and procedural Web Audio pentatonic chimes — zero external dependencies.
 
-**Play free in your browser:** https://bloop-drop.vercel.app
+**Play free in your browser:**
+- Play on itch.io: https://loopedinlabs.itch.io/bloop-drop
+- Play direct: https://bloop-drop.vercel.app
 
 ## How to play
 
