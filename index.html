@@ -1,0 +1,1451 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Bloop Drop — Tactile Physics Merge Arcade</title>
+  <meta name="description" content="Drop, bounce, and merge 11 expressive Bloops into the crowned Sun Bloop. Features chain combos, Jar Shake nudges, and a shared Daily Seed challenge." />
+  <link rel="canonical" href="https://bloop-drop.vercel.app/" />
+  <link rel="icon" type="image/svg+xml" href="./favicon.svg" />
+  <meta property="og:type" content="website" />
+  <meta property="og:url" content="https://bloop-drop.vercel.app/" />
+  <meta property="og:title" content="Bloop Drop — Tactile Physics Merge Arcade" />
+  <meta property="og:description" content="Drop, bounce, and merge 11 expressive Bloops into the crowned Sun Bloop. Play Endless or today's shared Daily Challenge free in your browser." />
+  <meta property="og:image" content="https://raw.githubusercontent.com/BigAL1486/bloop-drop/main/og-image.png" />
+  <meta name="twitter:card" content="summary_large_image" />
+  <meta name="twitter:title" content="Bloop Drop — Tactile Physics Merge Arcade" />
+  <meta name="twitter:description" content="Drop, bounce, and merge 11 expressive Bloops into the crowned Sun Bloop. Free in your browser." />
+  <meta name="twitter:image" content="https://raw.githubusercontent.com/BigAL1486/bloop-drop/main/og-image.png" />
+  <style>
+    :root {
+      --bg: #f6f1e6;
+      --paper: #fffdf8;
+      --ink: #1d1a16;
+      --muted: #6c6458;
+      --line: #d9cfb9;
+      --accent: #e65c3b;
+      --gold: #f5b82e;
+      --wood: #c99762;
+      --wood-dark: #8c5e34;
+      --jar-bg: #fffaf0;
+      --sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      --mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    }
+    body[data-theme="matcha"] {
+      --bg: #eef2e6; --paper: #fafcf7; --ink: #1e281d; --muted: #5d6e5a;
+      --line: #cad6be; --accent: #4f8a4b; --gold: #d99f2b; --jar-bg: #f5f9ef;
+    }
+    body[data-theme="midnight"] {
+      --bg: #171923; --paper: #212433; --ink: #f6f4ec; --muted: #a1a6bc;
+      --line: #343952; --accent: #ff6b6b; --gold: #ffd166; --jar-bg: #1b1e2b;
+    }
+    body[data-theme="berry"] {
+      --bg: #fbf0f3; --paper: #fffafc; --ink: #2a1820; --muted: #7a5867;
+      --line: #e9cdd6; --accent: #d94668; --gold: #f4a236; --jar-bg: #fff5f8;
+    }
+
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+    html, body {
+      margin: 0; padding: 0; background: var(--bg); color: var(--ink);
+      font-family: var(--sans); min-height: 100%;
+      touch-action: manipulation;
+    }
+
+    .shell {
+      max-width: 920px; margin: 0 auto; padding: 14px 14px 28px;
+    }
+
+    /* Top header */
+    .topbar {
+      display: flex; align-items: center; justify-content: space-between;
+      gap: 10px; flex-wrap: wrap; margin-bottom: 12px;
+    }
+    .brand {
+      display: flex; align-items: center; gap: 10px;
+    }
+    .brand-dot {
+      width: 26px; height: 26px; border-radius: 50%;
+      background: var(--gold); border: 2.5px solid var(--ink);
+      display: inline-flex; align-items: center; justify-content: center;
+      font-size: 13px; box-shadow: 0 2px 0 var(--ink);
+    }
+    .brand h1 {
+      margin: 0; font-size: 1.25rem; font-weight: 850;
+      letter-spacing: -0.03em; line-height: 1;
+    }
+    .brand-sub {
+      font-size: 0.74rem; color: var(--muted); font-family: var(--mono);
+    }
+
+    .controls-row {
+      display: flex; align-items: center; gap: 6px; flex-wrap: wrap;
+    }
+    .pill-btn {
+      font-family: var(--sans); font-size: 0.78rem; font-weight: 700;
+      padding: 6px 11px; border-radius: 999px;
+      border: 2px solid var(--ink); background: var(--paper); color: var(--ink);
+      cursor: pointer; text-decoration: none;
+      box-shadow: 0 2px 0 var(--ink);
+      transition: transform 80ms ease, box-shadow 80ms ease;
+      display: inline-flex; align-items: center; gap: 5px;
+    }
+    .pill-btn:hover { transform: translateY(-1px); box-shadow: 0 3px 0 var(--ink); }
+    .pill-btn:active { transform: translateY(1px); box-shadow: 0 1px 0 var(--ink); }
+    .pill-btn.active { background: var(--ink); color: var(--paper); }
+    .pill-btn.accent { background: var(--accent); color: #fff; }
+    .pill-btn.gold { background: var(--gold); color: #1d1a16; }
+    .pill-btn:disabled { opacity: 0.48; cursor: not-allowed; transform: none; box-shadow: 0 1px 0 var(--ink); }
+
+    /* Main play grid */
+    .stage {
+      display: grid;
+      grid-template-columns: 184px minmax(290px, 412px) 196px;
+      gap: 14px;
+      align-items: start;
+      justify-content: center;
+    }
+    @media (max-width: 820px) {
+      .stage {
+        grid-template-columns: 1fr;
+        max-width: 420px;
+        margin: 0 auto;
+      }
+      .left-col { order: 2; display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+      .center-col { order: 1; }
+      .right-col { order: 3; }
+    }
+
+    .card {
+      background: var(--paper); border: 2.5px solid var(--ink);
+      border-radius: 14px; padding: 12px;
+      box-shadow: 0 3px 0 var(--ink);
+      margin-bottom: 12px;
+    }
+    .card-label {
+      font-family: var(--mono); font-size: 0.7rem; font-weight: 700;
+      text-transform: uppercase; letter-spacing: 0.06em; color: var(--muted);
+      margin-bottom: 4px; display: flex; align-items: center; justify-content: space-between;
+    }
+    .score-num {
+      font-family: var(--mono); font-variant-numeric: tabular-nums;
+      font-size: 1.7rem; font-weight: 850; letter-spacing: -0.03em; line-height: 1.1;
+    }
+    .best-line {
+      font-family: var(--mono); font-size: 0.74rem; color: var(--muted); margin-top: 3px;
+    }
+
+    /* Mini preview canvases */
+    .mini-slot {
+      display: flex; align-items: center; justify-content: center;
+      height: 76px; border: 2px dashed var(--line); border-radius: 10px;
+      background: var(--jar-bg); cursor: pointer; position: relative;
+    }
+    .mini-slot canvas { display: block; }
+    .hold-hint {
+      position: absolute; bottom: 3px; right: 6px;
+      font-family: var(--mono); font-size: 0.64rem; color: var(--muted);
+    }
+
+    /* Shake meter */
+    .shake-bar-bg {
+      height: 10px; border-radius: 999px; border: 2px solid var(--ink);
+      background: var(--bg); overflow: hidden; margin: 7px 0 8px;
+    }
+    .shake-bar-fill {
+      height: 100%; width: 0%; background: var(--gold);
+      transition: width 160ms ease;
+    }
+    .shake-btn { width: 100%; justify-content: center; }
+
+    /* Center canvas container */
+    .jar-wrap {
+      position: relative;
+      background: var(--paper);
+      border: 3px solid var(--ink);
+      border-radius: 18px;
+      padding: 6px;
+      box-shadow: 0 5px 0 var(--ink);
+    }
+    #gameCanvas {
+      width: 100%;
+      height: auto;
+      display: block;
+      border-radius: 12px;
+      cursor: crosshair;
+      touch-action: none;
+      user-select: none;
+    }
+
+    /* Evolution ladder */
+    .ladder {
+      display: grid; grid-template-columns: repeat(2, 1fr); gap: 6px;
+    }
+    @media (max-width: 820px) {
+      .ladder { grid-template-columns: repeat(4, 1fr); }
+    }
+    .ladder-item {
+      display: flex; align-items: center; gap: 6px;
+      padding: 4px 6px; border-radius: 8px; border: 1.5px solid var(--line);
+      font-size: 0.72rem; background: var(--jar-bg); opacity: 0.45;
+      transition: opacity 180ms ease, border-color 180ms ease;
+    }
+    .ladder-item.seen { opacity: 1; border-color: var(--ink); }
+    .swatch {
+      width: 14px; height: 14px; border-radius: 50%;
+      border: 1.8px solid var(--ink); flex-shrink: 0;
+    }
+    .ladder-name { font-weight: 700; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+    /* Themes & Deluxe box */
+    .theme-row {
+      display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin-top: 6px;
+    }
+    .theme-chip {
+      font-size: 0.72rem; font-weight: 700; padding: 6px 6px;
+      border-radius: 8px; border: 2px solid var(--ink);
+      background: var(--bg); color: var(--ink); cursor: pointer;
+      text-align: center;
+    }
+    .theme-chip.active { background: var(--ink); color: var(--paper); }
+    .theme-chip.locked { opacity: 0.65; border-style: dashed; }
+
+    .deluxe-note {
+      font-size: 0.74rem; color: var(--muted); line-height: 1.4; margin: 8px 0 8px;
+    }
+
+    /* Game Over overlay */
+    .overlay {
+      position: absolute; inset: 6px; border-radius: 12px;
+      background: rgba(29, 26, 22, 0.76);
+      display: none; align-items: center; justify-content: center;
+      padding: 18px; z-index: 10;
+      backdrop-filter: blur(3px);
+    }
+    .overlay.visible { display: flex; }
+    .modal {
+      width: 100%; max-width: 320px;
+      background: var(--paper); color: var(--ink);
+      border: 3px solid var(--ink); border-radius: 16px;
+      padding: 18px; text-align: center;
+      box-shadow: 0 6px 0 var(--ink);
+    }
+    .modal h2 { margin: 0 0 4px; font-size: 1.35rem; font-weight: 850; }
+    .modal-sub { font-size: 0.82rem; color: var(--muted); margin-bottom: 12px; }
+    .modal-stats {
+      display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 14px;
+    }
+    .stat-box {
+      background: var(--bg); border: 2px solid var(--line); border-radius: 10px; padding: 8px;
+    }
+    .stat-box small { display: block; font-family: var(--mono); font-size: 0.66rem; color: var(--muted); text-transform: uppercase; }
+    .stat-box strong { font-family: var(--mono); font-size: 1.05rem; }
+    .modal-actions { display: flex; flex-direction: column; gap: 8px; }
+    .modal-actions .pill-btn { width: 100%; justify-content: center; padding: 9px 12px; font-size: 0.86rem; }
+
+    .toast {
+      position: fixed; bottom: 18px; left: 50%; transform: translateX(-50%) translateY(20px);
+      background: var(--ink); color: var(--paper);
+      font-family: var(--mono); font-size: 0.78rem; font-weight: 700;
+      padding: 8px 14px; border-radius: 999px; opacity: 0; pointer-events: none;
+      transition: opacity 180ms ease, transform 180ms ease; z-index: 30;
+    }
+    .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+
+    footer {
+      margin-top: 14px; text-align: center; font-size: 0.74rem; color: var(--muted);
+      font-family: var(--mono);
+    }
+    footer a { color: var(--ink); }
+  </style>
+</head>
+<body data-theme="toybox">
+  <div class="shell">
+    <header class="topbar">
+      <div class="brand">
+        <span class="brand-dot" aria-hidden="true">👑</span>
+        <div>
+          <h1>BLOOP DROP</h1>
+          <div class="brand-sub" id="modeSubtitle">ENDLESS MODE • MERGE TO SUN BLOOP</div>
+        </div>
+      </div>
+
+      <div class="controls-row">
+        <button type="button" class="pill-btn active" id="modeEndlessBtn">Endless</button>
+        <button type="button" class="pill-btn" id="modeDailyBtn">Daily Seed</button>
+        <button type="button" class="pill-btn" id="modeMoonBtn" title="Low-gravity floaty physics (Deluxe)">Moon</button>
+        <button type="button" class="pill-btn" id="soundBtn">Sound: On</button>
+        <button type="button" class="pill-btn" id="restartBtn">Restart</button>
+      </div>
+    </header>
+
+    <main class="stage">
+      <!-- Left HUD -->
+      <aside class="left-col">
+        <div class="card">
+          <div class="card-label"><span>Score</span><span id="comboTag" style="color:var(--accent)"></span></div>
+          <div class="score-num" id="scoreVal">0</div>
+          <div class="best-line">Best: <strong id="bestVal">0</strong></div>
+        </div>
+
+        <div class="card">
+          <div class="card-label"><span>Next</span><span>Hold (C)</span></div>
+          <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">
+            <div class="mini-slot" title="Next Bloop">
+              <canvas id="nextCanvas" width="68" height="68"></canvas>
+            </div>
+            <div class="mini-slot" id="holdSlot" title="Click or press C to swap held Bloop">
+              <canvas id="holdCanvas" width="68" height="68"></canvas>
+              <span class="hold-hint">SWAP</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="card" style="grid-column: 1 / -1;">
+          <div class="card-label"><span>Jar Shake (E)</span><span id="shakePct">0%</span></div>
+          <div class="shake-bar-bg"><div class="shake-bar-fill" id="shakeFill"></div></div>
+          <button type="button" id="shakeBtn" class="pill-btn gold shake-btn" disabled>Charge with Merges</button>
+        </div>
+      </aside>
+
+      <!-- Center Jar -->
+      <section class="center-col">
+        <div class="jar-wrap">
+          <canvas id="gameCanvas" width="400" height="540" aria-label="Bloop Drop game jar"></canvas>
+          <div class="overlay" id="gameOverOverlay">
+            <div class="modal">
+              <h2 id="overTitle">Jar Overflowed!</h2>
+              <div class="modal-sub" id="overSub">One more drop? You were close.</div>
+              <div class="modal-stats">
+                <div class="stat-box"><small>Final Score</small><strong id="overScore">0</strong></div>
+                <div class="stat-box"><small>Best Bloop</small><strong id="overBestBloop">Pip</strong></div>
+                <div class="stat-box"><small>Max Combo</small><strong id="overCombo">1x</strong></div>
+                <div class="stat-box"><small>Best Ever</small><strong id="overRecord">0</strong></div>
+              </div>
+              <div class="modal-actions">
+                <button type="button" class="pill-btn accent" id="playAgainBtn">Play Again</button>
+                <button type="button" class="pill-btn" id="shareBtn">Copy Emoji Score Card</button>
+                <a class="pill-btn gold" id="overDeluxeLink" href="https://buy.stripe.com/6oUeV67E80rg2PJ7HB4ow03" target="_blank" rel="noopener">Unlock 4 Themes + Moon Mode ($1+)</a>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Right Sidebar -->
+      <aside class="right-col">
+        <div class="card">
+          <div class="card-label"><span>Bloop Ladder</span><span id="seenCount">1/11</span></div>
+          <div class="ladder" id="ladderList"></div>
+        </div>
+
+        <div class="card">
+          <div class="card-label"><span>Toy Palettes</span><span id="deluxeBadge" style="color:var(--accent)">FREE</span></div>
+          <div class="theme-row" id="themeRow">
+            <button type="button" class="theme-chip active" data-t="toybox">Toybox</button>
+            <button type="button" class="theme-chip locked" data-t="matcha">Matcha</button>
+            <button type="button" class="theme-chip locked" data-t="midnight">Midnight</button>
+            <button type="button" class="theme-chip locked" data-t="berry">Berry</button>
+          </div>
+          <p class="deluxe-note" id="deluxeCopy">
+            Game is 100% free. Support the indie dev ($1+ pay what you want) to unlock all 4 palettes, Moon Gravity mode, and fast-recharge Jar Shakes.
+          </p>
+          <a id="deluxeCta" class="pill-btn gold" style="width:100%;justify-content:center;" href="https://buy.stripe.com/6oUeV67E80rg2PJ7HB4ow03" target="_blank" rel="noopener">Support &amp; Unlock ($1+)</a>
+        </div>
+      </aside>
+    </main>
+
+    <footer>
+      Drag or move mouse to aim • Click / Space to drop • C to swap • E to shake jar • Built by LoopedIn Labs, LLC
+    </footer>
+  </div>
+
+  <div class="toast" id="toast">Copied!</div>
+
+  <script>
+    (() => {
+      const STRIPE_URL = "https://buy.stripe.com/6oUeV67E80rg2PJ7HB4ow03";
+
+      const TIERS = [
+        { name: "Pip",       r: 15, color: "#e64b4b", hi: "#ff8c8c", pts: 2,    emoji: "🔴", expr: "happy"  },
+        { name: "Nibble",    r: 21, color: "#f28c38", hi: "#ffc285", pts: 6,    emoji: "🟠", expr: "wink"   },
+        { name: "Zest",      r: 27, color: "#f5cb42", hi: "#ffea99", pts: 12,   emoji: "🟡", expr: "grin"   },
+        { name: "Sprout",    r: 34, color: "#76b952", hi: "#b2e296", pts: 24,   emoji: "🟢", expr: "leaf"   },
+        { name: "Breeze",    r: 41, color: "#58a9dc", hi: "#a3d8f7", pts: 48,   emoji: "🔵", expr: "blush"  },
+        { name: "Plum",      r: 49, color: "#8e6cc9", hi: "#c7b2ed", pts: 96,   emoji: "🟣", expr: "sleepy" },
+        { name: "Peach",     r: 58, color: "#f28a97", hi: "#ffc4cc", pts: 180,  emoji: "🍑", expr: "spark"  },
+        { name: "Mochi",     r: 67, color: "#5ec7b4", hi: "#a9ebe0", pts: 320,  emoji: "🍡", expr: "cozy"   },
+        { name: "Cinder",    r: 77, color: "#e86833", hi: "#ffa77d", pts: 560,  emoji: "🔥", expr: "bold"   },
+        { name: "Tide",      r: 87, color: "#2d7d8e", hi: "#78c2d1", pts: 900,  emoji: "🌊", expr: "star"   },
+        { name: "Sun Bloop", r: 98, color: "#f7c948", hi: "#fff0a6", pts: 1500, emoji: "👑", expr: "crown"  },
+      ];
+
+      // Logical jar geometry
+      const W = 400, H = 540;
+      const JAR_L = 22, JAR_R = 378, JAR_B = 514, JAR_T = 92;
+      const DANGER_Y = 114;
+      const DROP_Y = 52;
+      const SUBSTEPS = 8;
+
+      const canvas = document.getElementById("gameCanvas");
+      const ctx = canvas.getContext("2d");
+      const nextCanvas = document.getElementById("nextCanvas");
+      const nextCtx = nextCanvas.getContext("2d");
+      const holdCanvas = document.getElementById("holdCanvas");
+      const holdCtx = holdCanvas.getContext("2d");
+
+      // Crisp Retina scaling
+      function setupHiDPI(c, w, h) {
+        const dpr = Math.min(window.devicePixelRatio || 1, 2);
+        c.width = w * dpr;
+        c.height = h * dpr;
+        c.getContext("2d").setTransform(dpr, 0, 0, dpr, 0, 0);
+      }
+      setupHiDPI(canvas, W, H);
+      setupHiDPI(nextCanvas, 68, 68);
+      setupHiDPI(holdCanvas, 68, 68);
+
+      // Deterministic PRNG for Daily Challenge
+      function mulberry32(seed) {
+        let a = seed >>> 0;
+        return () => {
+          a |= 0; a = (a + 0x6D2B79F5) | 0;
+          let t = Math.imul(a ^ (a >>> 15), 1 | a);
+          t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+          return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+        };
+      }
+
+      function todayKey() {
+        const d = new Date();
+        return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+      }
+
+      function hashStr(s) {
+        let h = 2166136261;
+        for (let i = 0; i < s.length; i++) {
+          h ^= s.charCodeAt(i);
+          h = Math.imul(h, 16777619);
+        }
+        return h >>> 0;
+      }
+
+      // Procedural Web Audio (pentatonic marimba/pop chimes, zero external files)
+      let audioCtx = null;
+      let soundOn = true;
+      const PENTATONIC = [523.25, 587.33, 659.25, 783.99, 880.0, 1046.5, 1174.66, 1318.51, 1567.98, 1760.0, 2093.0];
+
+      function ensureAudio() {
+        if (!soundOn) return null;
+        if (!audioCtx) {
+          const AC = window.AudioContext || window.webkitAudioContext;
+          if (AC) audioCtx = new AC();
+        }
+        if (audioCtx && audioCtx.state === "suspended") audioCtx.resume();
+        return audioCtx;
+      }
+
+      function playDropSound() {
+        const ac = ensureAudio();
+        if (!ac) return;
+        const t = ac.currentTime;
+        const osc = ac.createOscillator();
+        const gain = ac.createGain();
+        osc.type = "triangle";
+        osc.frequency.setValueAtTime(340, t);
+        osc.frequency.exponentialRampToValueAtTime(190, t + 0.08);
+        gain.gain.setValueAtTime(0.12, t);
+        gain.gain.exponentialRampToValueAtTime(0.001, t + 0.09);
+        osc.connect(gain); gain.connect(ac.destination);
+        osc.start(t); osc.stop(t + 0.09);
+      }
+
+      function playMergeSound(tier, combo) {
+        const ac = ensureAudio();
+        if (!ac) return;
+        const t = ac.currentTime;
+        const idx = Math.min(PENTATONIC.length - 1, tier + Math.min(combo - 1, 3));
+        const freq = PENTATONIC[idx];
+
+        const osc = ac.createOscillator();
+        const over = ac.createOscillator();
+        const gain = ac.createGain();
+        osc.type = "sine";
+        over.type = "triangle";
+        osc.frequency.setValueAtTime(freq, t);
+        osc.frequency.exponentialRampToValueAtTime(freq * 1.03, t + 0.06);
+        over.frequency.setValueAtTime(freq * 2, t);
+
+        gain.gain.setValueAtTime(0.001, t);
+        gain.gain.linearRampToValueAtTime(0.18, t + 0.012);
+        gain.gain.exponentialRampToValueAtTime(0.001, t + 0.24);
+
+        const overGain = ac.createGain();
+        overGain.gain.setValueAtTime(0.05, t);
+        overGain.gain.exponentialRampToValueAtTime(0.001, t + 0.14);
+
+        osc.connect(gain); over.connect(overGain); overGain.connect(gain);
+        gain.connect(ac.destination);
+        osc.start(t); over.start(t);
+        osc.stop(t + 0.25); over.stop(t + 0.15);
+      }
+
+      function playShakeSound() {
+        const ac = ensureAudio();
+        if (!ac) return;
+        const t = ac.currentTime;
+        for (let i = 0; i < 3; i++) {
+          const osc = ac.createOscillator();
+          const gain = ac.createGain();
+          osc.type = "square";
+          osc.frequency.setValueAtTime(140 + i * 35, t + i * 0.055);
+          gain.gain.setValueAtTime(0.06, t + i * 0.055);
+          gain.gain.exponentialRampToValueAtTime(0.001, t + i * 0.055 + 0.05);
+          osc.connect(gain); gain.connect(ac.destination);
+          osc.start(t + i * 0.055); osc.stop(t + i * 0.055 + 0.055);
+        }
+      }
+
+      // Game State
+      let isDeluxe = false;
+      let mode = "endless"; // endless | daily | moon
+      let rng = Math.random;
+      let balls = [];
+      let particles = [];
+      let rings = [];
+      let floats = [];
+      let nextId = 1;
+
+      let score = 0;
+      let bestScore = 0;
+      let combo = 0;
+      let maxCombo = 1;
+      let comboTimer = 0;
+      let shakeCharge = 0; // 0..100
+      let shakeTime = 0;
+      let shakeMag = 0;
+      let hitstop = 0;
+
+      let aimX = W / 2;
+      let currentTier = 0;
+      let nextTier = 1;
+      let heldTier = null;
+      let usedHoldThisTurn = false;
+      let dropCooldown = 0;
+      let seenTiers = new Set([0]);
+      let highestTier = 0;
+      let dangerTimer = 0;
+      let gameOver = false;
+      let elapsed = 0;
+
+      function initDeluxe() {
+        const params = new URLSearchParams(window.location.search);
+        if (params.get("deluxe") === "1") {
+          localStorage.setItem("bloopdrop_deluxe", "1");
+          showToast("Deluxe Pack Unlocked! Enjoy all palettes & Moon Mode.");
+        }
+        isDeluxe = localStorage.getItem("bloopdrop_deluxe") === "1";
+        document.getElementById("deluxeBadge").textContent = isDeluxe ? "DELUXE ACTIVE" : "FREE";
+        if (isDeluxe) {
+          document.getElementById("deluxeCopy").textContent =
+            "Thank you for supporting Bloop Drop! All 4 palettes, Moon Gravity, and turbo Jar Shake are unlocked.";
+          document.getElementById("deluxeCta").style.display = "none";
+          document.getElementById("overDeluxeLink").style.display = "none";
+          document.querySelectorAll(".theme-chip").forEach((c) => c.classList.remove("locked"));
+        }
+        const savedTheme = localStorage.getItem("bloopdrop_theme");
+        if (savedTheme && (savedTheme === "toybox" || isDeluxe)) {
+          applyTheme(savedTheme);
+        }
+      }
+
+      function applyTheme(t) {
+        document.body.setAttribute("data-theme", t);
+        localStorage.setItem("bloopdrop_theme", t);
+        document.querySelectorAll(".theme-chip").forEach((el) => {
+          el.classList.toggle("active", el.getAttribute("data-t") === t);
+        });
+      }
+
+      function rollDropTier() {
+        const r = rng();
+        const maxRoll = highestTier >= 5 ? 4 : highestTier >= 3 ? 3 : 2;
+        if (maxRoll === 2) return r < 0.45 ? 0 : r < 0.8 ? 1 : 2;
+        if (maxRoll === 3) return r < 0.34 ? 0 : r < 0.64 ? 1 : r < 0.86 ? 2 : 3;
+        return r < 0.28 ? 0 : r < 0.54 ? 1 : r < 0.74 ? 2 : r < 0.9 ? 3 : 4;
+      }
+
+      function loadBest() {
+        const key = mode === "daily" ? `bloopdrop_best_daily_${todayKey()}` : `bloopdrop_best_${mode}`;
+        bestScore = Number(localStorage.getItem(key) || "0");
+        document.getElementById("bestVal").textContent = bestScore.toLocaleString();
+      }
+
+      function saveBest() {
+        if (score > bestScore) {
+          bestScore = score;
+          const key = mode === "daily" ? `bloopdrop_best_daily_${todayKey()}` : `bloopdrop_best_${mode}`;
+          localStorage.setItem(key, String(bestScore));
+          document.getElementById("bestVal").textContent = bestScore.toLocaleString();
+        }
+      }
+
+      function buildLadder() {
+        const list = document.getElementById("ladderList");
+        list.innerHTML = TIERS.map((t, i) => `
+          <div class="ladder-item ${seenTiers.has(i) ? "seen" : ""}" data-tier="${i}">
+            <span class="swatch" style="background:${t.color}"></span>
+            <span class="ladder-name">${t.name}</span>
+          </div>
+        `).join("");
+        document.getElementById("seenCount").textContent = `${seenTiers.size}/${TIERS.length}`;
+      }
+
+      function updateShakeUI() {
+        const pct = Math.min(100, Math.round(shakeCharge));
+        document.getElementById("shakePct").textContent = `${pct}%`;
+        document.getElementById("shakeFill").style.width = `${pct}%`;
+        const btn = document.getElementById("shakeBtn");
+        btn.disabled = pct < 100 || gameOver;
+        btn.textContent = pct >= 100 ? "SHAKE JAR!" : "Charge with Merges";
+      }
+
+      function startMode(newMode) {
+        if (newMode === "moon" && !isDeluxe) {
+          showToast("Moon Gravity is in the $1+ Deluxe Pack!");
+          window.open(STRIPE_URL, "_blank", "noopener");
+          return;
+        }
+        mode = newMode;
+        document.getElementById("modeEndlessBtn").classList.toggle("active", mode === "endless");
+        document.getElementById("modeDailyBtn").classList.toggle("active", mode === "daily");
+        document.getElementById("modeMoonBtn").classList.toggle("active", mode === "moon");
+
+        const sub = document.getElementById("modeSubtitle");
+        if (mode === "daily") sub.textContent = `DAILY SEED #${todayKey()} • SAME DROPS FOR EVERYONE`;
+        else if (mode === "moon") sub.textContent = "MOON GRAVITY SANDBOX • FLOATY PHYSICS + TURBO SHAKE";
+        else sub.textContent = "ENDLESS MODE • MERGE TO SUN BLOOP";
+
+        rng = mode === "daily" ? mulberry32(hashStr(`bloopdrop-${todayKey()}`)) : Math.random;
+        balls = [];
+        particles = [];
+        rings = [];
+        floats = [];
+        score = 0;
+        combo = 0;
+        maxCombo = 1;
+        comboTimer = 0;
+        shakeCharge = isDeluxe ? 100 : 0;
+        shakeTime = 0;
+        shakeMag = 0;
+        hitstop = 0;
+        dangerTimer = 0;
+        gameOver = false;
+        heldTier = null;
+        usedHoldThisTurn = false;
+        dropCooldown = 0;
+        highestTier = 0;
+        seenTiers = new Set([0]);
+        currentTier = rollDropTier();
+        nextTier = rollDropTier();
+        seenTiers.add(currentTier);
+        seenTiers.add(nextTier);
+
+        document.getElementById("scoreVal").textContent = "0";
+        document.getElementById("comboTag").textContent = "";
+        document.getElementById("gameOverOverlay").classList.remove("visible");
+        loadBest();
+        buildLadder();
+        updateShakeUI();
+        drawMiniSlot(nextCtx, nextTier);
+        drawMiniSlot(holdCtx, heldTier);
+      }
+
+      function spawnBall(x, y, tier, vx = 0, vy = 0, isMerged = false) {
+        const t = TIERS[tier];
+        const b = {
+          id: nextId++,
+          tier,
+          x, y, vx, vy,
+          r: t.r,
+          angle: 0,
+          omega: 0,
+          scaleX: isMerged ? 1.32 : 1.08,
+          scaleY: isMerged ? 0.72 : 0.92,
+          blinkTimer: 1.5 + Math.random() * 3.5,
+          blinkDur: 0,
+          joyTimer: isMerged ? 0.65 : 0,
+          age: 0,
+          merged: false,
+        };
+        balls.push(b);
+        if (!seenTiers.has(tier)) {
+          seenTiers.add(tier);
+          if (tier > highestTier) highestTier = tier;
+          buildLadder();
+        }
+        return b;
+      }
+
+      function addBurst(x, y, color, count = 12, speed = 210) {
+        for (let i = 0; i < count; i++) {
+          const a = (Math.PI * 2 * i) / count + (Math.random() - 0.5) * 0.4;
+          const sp = speed * (0.45 + Math.random() * 0.75);
+          particles.push({
+            x, y,
+            vx: Math.cos(a) * sp,
+            vy: Math.sin(a) * sp - 40,
+            r: 3 + Math.random() * 3.5,
+            color,
+            life: 0.42 + Math.random() * 0.25,
+            maxLife: 0.65,
+          });
+        }
+      }
+
+      function addFloat(x, y, text, color = "#1d1a16", size = 18) {
+        floats.push({ x, y, text, color, size, life: 0.95, maxLife: 0.95 });
+      }
+
+      function dropCurrent() {
+        if (gameOver || dropCooldown > 0) return;
+        const r = TIERS[currentTier].r;
+        const clampedX = Math.max(JAR_L + r + 2, Math.min(JAR_R - r - 2, aimX));
+        spawnBall(clampedX, DROP_Y, currentTier, (Math.random() - 0.5) * 14, 30, false);
+        playDropSound();
+
+        currentTier = nextTier;
+        nextTier = rollDropTier();
+        usedHoldThisTurn = false;
+        dropCooldown = 0.34;
+        drawMiniSlot(nextCtx, nextTier);
+      }
+
+      function swapHold() {
+        if (gameOver || usedHoldThisTurn) return;
+        if (heldTier === null) {
+          heldTier = currentTier;
+          currentTier = nextTier;
+          nextTier = rollDropTier();
+        } else {
+          const tmp = currentTier;
+          currentTier = heldTier;
+          heldTier = tmp;
+        }
+        usedHoldThisTurn = true;
+        drawMiniSlot(nextCtx, nextTier);
+        drawMiniSlot(holdCtx, heldTier);
+      }
+
+      function triggerJarShake() {
+        if (gameOver || shakeCharge < 100) return;
+        shakeCharge = 0;
+        updateShakeUI();
+        shakeTime = 0.36;
+        shakeMag = 9;
+        playShakeSound();
+        for (const b of balls) {
+          b.vy -= 180 + Math.random() * 140;
+          b.vx += (Math.random() - 0.5) * 260;
+        }
+        addFloat(W / 2, 180, "SHAKE!", "#e65c3b", 24);
+      }
+
+      function stepPhysics(dt) {
+        const grav = mode === "moon" ? 640 : 1580;
+        const subDt = dt / SUBSTEPS;
+
+        for (let s = 0; s < SUBSTEPS; s++) {
+          for (const b of balls) {
+            b.vy += grav * subDt;
+            b.x += b.vx * subDt;
+            b.y += b.vy * subDt;
+            b.angle += b.omega * subDt;
+            b.vx *= 0.999;
+            b.vy *= 0.999;
+            b.omega *= 0.985;
+
+            // Walls
+            if (b.x - b.r < JAR_L) {
+              b.x = JAR_L + b.r;
+              if (b.vx < 0) { b.vx = -b.vx * 0.25; b.omega += b.vy * 0.002; }
+            }
+            if (b.x + b.r > JAR_R) {
+              b.x = JAR_R - b.r;
+              if (b.vx > 0) { b.vx = -b.vx * 0.25; b.omega -= b.vy * 0.002; }
+            }
+            if (b.y + b.r > JAR_B) {
+              b.y = JAR_B - b.r;
+              if (b.vy > 0) {
+                b.vy = -b.vy * 0.2;
+                b.vx *= 0.92;
+                b.omega = b.vx / Math.max(12, b.r);
+              }
+            }
+          }
+
+          // Circle-circle collisions & merges
+          const merges = [];
+          for (let i = 0; i < balls.length; i++) {
+            const a = balls[i];
+            if (a.merged) continue;
+            for (let j = i + 1; j < balls.length; j++) {
+              const b = balls[j];
+              if (b.merged) continue;
+
+              const dx = b.x - a.x;
+              const dy = b.y - a.y;
+              const minD = a.r + b.r;
+              const distSq = dx * dx + dy * dy;
+
+              if (distSq < minD * minD) {
+                if (a.tier === b.tier) {
+                  a.merged = true;
+                  b.merged = true;
+                  merges.push([a, b]);
+                  continue;
+                }
+
+                const dist = Math.sqrt(distSq) || 0.001;
+                const nx = dx / dist;
+                const ny = dy / dist;
+                const overlap = minD - dist;
+
+                const mA = a.r * a.r;
+                const mB = b.r * b.r;
+                const totalM = mA + mB;
+                const shareA = mB / totalM;
+                const shareB = mA / totalM;
+
+                a.x -= nx * overlap * shareA;
+                a.y -= ny * overlap * shareA;
+                b.x += nx * overlap * shareB;
+                b.y += ny * overlap * shareB;
+
+                const rvx = b.vx - a.vx;
+                const rvy = b.vy - a.vy;
+                const velAlongNormal = rvx * nx + rvy * ny;
+                if (velAlongNormal < 0) {
+                  const restitution = 0.2;
+                  const jImp = -(1 + restitution) * velAlongNormal / (1 / mA + 1 / mB);
+                  a.vx -= (jImp / mA) * nx;
+                  a.vy -= (jImp / mA) * ny;
+                  b.vx += (jImp / mB) * nx;
+                  b.vy += (jImp / mB) * ny;
+
+                  // Subtle tangential rolling friction
+                  const tx = -ny, ty = nx;
+                  const vt = rvx * tx + rvy * ty;
+                  const jt = -vt * 0.08 / (1 / mA + 1 / mB);
+                  a.vx -= (jt / mA) * tx;
+                  a.vy -= (jt / mA) * ty;
+                  b.vx += (jt / mB) * tx;
+                  b.vy += (jt / mB) * ty;
+                  a.omega += (vt / a.r) * 0.04;
+                  b.omega -= (vt / b.r) * 0.04;
+                }
+              }
+            }
+          }
+
+          if (merges.length) {
+            balls = balls.filter((b) => !b.merged);
+            for (const [a, b] of merges) {
+              const mx = (a.x + b.x) / 2;
+              const my = (a.y + b.y) / 2;
+
+              combo = comboTimer > 0 ? combo + 1 : 1;
+              comboTimer = 1.45;
+              if (combo > maxCombo) maxCombo = combo;
+
+              const mult = 1 + (combo - 1) * 0.5;
+
+              if (a.tier === TIERS.length - 1) {
+                // SUPERNOVA! Two Sun Bloops merge!
+                const gained = Math.round(3500 * mult);
+                score += gained;
+                playMergeSound(10, combo + 2);
+                addBurst(mx, my, "#f7c948", 30, 340);
+                rings.push({ x: mx, y: my, r: 24, maxR: 170, color: "#f7c948", life: 0.55, maxLife: 0.55 });
+                addFloat(mx, my, `SUPERNOVA +${gained}!`, "#e65c3b", 24);
+                shakeTime = 0.3; shakeMag = 10; hitstop = 0.045;
+                // Push nearby gently
+                for (const other of balls) {
+                  const dx = other.x - mx, dy = other.y - my;
+                  const d = Math.hypot(dx, dy) || 1;
+                  if (d < 220) {
+                    other.vx += (dx / d) * 260;
+                    other.vy += (dy / d) * 260 - 80;
+                  }
+                }
+              } else {
+                const nt = a.tier + 1;
+                const nb = spawnBall(mx, my, nt, (a.vx + b.vx) * 0.3, Math.min((a.vy + b.vy) * 0.3, -45), true);
+                // Keep inside bounds immediately
+                nb.x = Math.max(JAR_L + nb.r, Math.min(JAR_R - nb.r, nb.x));
+                nb.y = Math.min(JAR_B - nb.r, nb.y);
+
+                const gained = Math.round(TIERS[nt].pts * mult);
+                score += gained;
+                playMergeSound(nt, combo);
+                addBurst(mx, my, TIERS[nt].color, 10 + nt * 2, 160 + nt * 18);
+                rings.push({ x: mx, y: my, r: nb.r * 0.65, maxR: nb.r * 1.9, color: TIERS[nt].color, life: 0.34, maxLife: 0.34 });
+
+                const label = combo >= 2 ? `+${gained} (${combo}x!)` : `+${gained}`;
+                addFloat(mx, my - nb.r * 0.4, label, combo >= 2 ? "#e65c3b" : "#1d1a16", combo >= 2 ? 19 : 15);
+
+                if (nt >= 4 || combo >= 3) {
+                  shakeTime = Math.max(shakeTime, 0.14);
+                  shakeMag = Math.max(shakeMag, 2.5 + nt * 0.55);
+                  hitstop = Math.max(hitstop, 0.024);
+                }
+              }
+
+              shakeCharge = Math.min(100, shakeCharge + (isDeluxe ? 34 : 15) + combo * 3);
+              updateShakeUI();
+              document.getElementById("scoreVal").textContent = score.toLocaleString();
+              document.getElementById("comboTag").textContent = combo >= 2 ? `${combo}x COMBO` : "";
+              saveBest();
+            }
+          }
+        }
+      }
+
+      // Draw a charming expressive Bloop at (x, y)
+      function drawBloop(c, x, y, tier, opts = {}) {
+        const t = TIERS[tier];
+        const r = opts.r || t.r;
+        const sx = opts.scaleX || 1;
+        const sy = opts.scaleY || 1;
+        const angle = opts.angle || 0;
+        const panicked = Boolean(opts.panicked);
+        const joyful = Boolean(opts.joyful);
+        const blinking = Boolean(opts.blinking);
+        const lookX = opts.lookX || 0;
+        const lookY = opts.lookY || 0;
+        const ink = getComputedStyle(document.body).getPropertyValue("--ink").trim() || "#1d1a16";
+
+        c.save();
+        c.translate(x, y);
+        c.scale(sx, sy);
+
+        // Sun Bloop subtle aura
+        if (tier === 10) {
+          c.save();
+          c.beginPath();
+          c.arc(0, 0, r + 6 + Math.sin(elapsed * 5) * 2.5, 0, Math.PI * 2);
+          c.fillStyle = "rgba(247, 201, 72, 0.25)";
+          c.fill();
+          c.restore();
+        }
+
+        // Body circle
+        c.beginPath();
+        c.arc(0, 0, r, 0, Math.PI * 2);
+        c.fillStyle = t.color;
+        c.fill();
+
+        // Soft top-left matte highlight crescent
+        c.save();
+        c.beginPath();
+        c.arc(0, 0, r - 2, 0, Math.PI * 2);
+        c.clip();
+        c.beginPath();
+        c.arc(-r * 0.28, -r * 0.3, r * 0.55, 0, Math.PI * 2);
+        c.fillStyle = t.hi;
+        c.globalAlpha = 0.45;
+        c.fill();
+        c.restore();
+
+        // Crisp dark ink outline
+        c.beginPath();
+        c.arc(0, 0, r, 0, Math.PI * 2);
+        c.lineWidth = Math.max(2, Math.min(3.2, r * 0.065));
+        c.strokeStyle = "#1d1a16";
+        c.stroke();
+
+        // Gentle damped face tilt so they roll but stay adorable
+        const faceTilt = Math.max(-0.42, Math.min(0.42, Math.sin(angle) * 0.45));
+        c.rotate(faceTilt);
+
+        // Special toppers: Leaf for Sprout, Crown for Sun Bloop
+        if (t.expr === "leaf") {
+          c.save();
+          c.translate(0, -r + 1);
+          c.beginPath();
+          c.moveTo(0, 2);
+          c.quadraticCurveTo(10, -10, 14, -2);
+          c.quadraticCurveTo(6, 5, 0, 2);
+          c.fillStyle = "#529934";
+          c.fill();
+          c.lineWidth = 2;
+          c.strokeStyle = "#1d1a16";
+          c.stroke();
+          c.restore();
+        } else if (t.expr === "crown") {
+          c.save();
+          c.translate(0, -r - 2);
+          c.beginPath();
+          c.moveTo(-16, 4);
+          c.lineTo(-19, -12);
+          c.lineTo(-7, -4);
+          c.lineTo(0, -16);
+          c.lineTo(7, -4);
+          c.lineTo(19, -12);
+          c.lineTo(16, 4);
+          c.closePath();
+          c.fillStyle = "#ffdf6b";
+          c.fill();
+          c.lineWidth = 2.4;
+          c.strokeStyle = "#1d1a16";
+          c.stroke();
+          c.restore();
+        }
+
+        // Face sizing proportional to radius
+        const eyeSep = r * 0.3;
+        const eyeY = -r * 0.05;
+        const eyeR = Math.max(2.1, r * 0.088);
+
+        // Cheeks
+        c.fillStyle = "rgba(255, 115, 130, 0.42)";
+        c.beginPath();
+        c.ellipse(-eyeSep * 1.35, eyeY + r * 0.14, eyeR * 1.15, eyeR * 0.72, 0, 0, Math.PI * 2);
+        c.ellipse(eyeSep * 1.35, eyeY + r * 0.14, eyeR * 1.15, eyeR * 0.72, 0, 0, Math.PI * 2);
+        c.fill();
+
+        c.strokeStyle = "#1d1a16";
+        c.fillStyle = "#1d1a16";
+        c.lineCap = "round";
+        c.lineWidth = Math.max(1.8, r * 0.055);
+
+        if (panicked) {
+          // Wide nervous O_O eyes + sweat drop
+          for (const side of [-1, 1]) {
+            c.beginPath();
+            c.arc(side * eyeSep, eyeY, eyeR * 1.45, 0, Math.PI * 2);
+            c.fillStyle = "#fff";
+            c.fill();
+            c.stroke();
+            c.beginPath();
+            c.arc(side * eyeSep, eyeY, eyeR * 0.55, 0, Math.PI * 2);
+            c.fillStyle = "#1d1a16";
+            c.fill();
+          }
+          // Worried O mouth
+          c.beginPath();
+          c.arc(0, eyeY + r * 0.24, Math.max(2.5, r * 0.09), 0, Math.PI * 2);
+          c.stroke();
+          // Sweat drop
+          c.fillStyle = "#7dd3fc";
+          c.beginPath();
+          c.arc(r * 0.45, -r * 0.35, Math.max(2.2, r * 0.08), 0, Math.PI * 2);
+          c.fill();
+        } else if (joyful) {
+          // Happy ^ ^ eyes
+          for (const side of [-1, 1]) {
+            c.beginPath();
+            c.arc(side * eyeSep, eyeY + 2, eyeR * 1.2, Math.PI * 1.15, Math.PI * 1.85);
+            c.stroke();
+          }
+          // Big happy grin
+          c.beginPath();
+          c.arc(0, eyeY + r * 0.14, r * 0.16, 0.15, Math.PI - 0.15);
+          c.stroke();
+        } else if (blinking || t.expr === "sleepy") {
+          for (const side of [-1, 1]) {
+            c.beginPath();
+            c.moveTo(side * eyeSep - eyeR, eyeY);
+            c.lineTo(side * eyeSep + eyeR, eyeY);
+            c.stroke();
+          }
+          c.beginPath();
+          c.arc(0, eyeY + r * 0.15, r * 0.11, 0.2, Math.PI - 0.2);
+          c.stroke();
+        } else {
+          // Living pupils looking slightly toward cursor
+          const lx = Math.max(-1.6, Math.min(1.6, lookX * 0.015));
+          const ly = Math.max(-1.4, Math.min(1.4, lookY * 0.015));
+          for (const side of [-1, 1]) {
+            if (t.expr === "wink" && side === 1) {
+              c.beginPath();
+              c.arc(eyeSep, eyeY + 1, eyeR * 1.1, Math.PI * 1.15, Math.PI * 1.85);
+              c.stroke();
+            } else {
+              c.beginPath();
+              c.arc(side * eyeSep + lx, eyeY + ly, eyeR, 0, Math.PI * 2);
+              c.fill();
+              // Sparkle dot inside eye
+              c.fillStyle = "#fff";
+              c.beginPath();
+              c.arc(side * eyeSep + lx - eyeR * 0.3, eyeY + ly - eyeR * 0.3, eyeR * 0.36, 0, Math.PI * 2);
+              c.fill();
+              c.fillStyle = "#1d1a16";
+            }
+          }
+          // Cute smile
+          c.beginPath();
+          c.arc(0, eyeY + r * 0.13, r * 0.13, 0.2, Math.PI - 0.2);
+          c.stroke();
+        }
+
+        c.restore();
+      }
+
+      function drawMiniSlot(c, tier) {
+        c.clearRect(0, 0, 68, 68);
+        if (tier === null || tier === undefined) return;
+        const r = Math.min(23, Math.max(12, TIERS[tier].r * 0.65));
+        drawBloop(c, 34, 36, tier, { r });
+      }
+
+      function render() {
+        const cs = getComputedStyle(document.body);
+        const bgCol = cs.getPropertyValue("--jar-bg").trim() || "#fffaf0";
+        const inkCol = cs.getPropertyValue("--ink").trim() || "#1d1a16";
+        const accentCol = cs.getPropertyValue("--accent").trim() || "#e65c3b";
+
+        ctx.save();
+        ctx.clearRect(0, 0, W, H);
+        ctx.fillStyle = bgCol;
+        ctx.fillRect(0, 0, W, H);
+
+        // Micro screen shake
+        if (shakeTime > 0) {
+          const sx = (Math.random() - 0.5) * 2 * shakeMag;
+          const sy = (Math.random() - 0.5) * 2 * shakeMag;
+          ctx.translate(sx, sy);
+        }
+
+        // Subtle graph-paper dots inside jar
+        ctx.fillStyle = "rgba(128, 120, 106, 0.14)";
+        for (let gx = JAR_L + 20; gx < JAR_R; gx += 26) {
+          for (let gy = JAR_T + 20; gy < JAR_B; gy += 26) {
+            ctx.beginPath();
+            ctx.arc(gx, gy, 1.3, 0, Math.PI * 2);
+            ctx.fill();
+          }
+        }
+
+        // Danger dashed line
+        ctx.save();
+        ctx.setLineDash([7, 6]);
+        ctx.lineWidth = dangerTimer > 0.1 ? 2.6 : 1.8;
+        ctx.strokeStyle = dangerTimer > 0.1
+          ? `rgba(230, 75, 75, ${0.55 + Math.sin(elapsed * 16) * 0.35})`
+          : "rgba(160, 145, 125, 0.55)";
+        ctx.beginPath();
+        ctx.moveTo(JAR_L + 6, DANGER_Y);
+        ctx.lineTo(JAR_R - 6, DANGER_Y);
+        ctx.stroke();
+        ctx.restore();
+
+        // Danger countdown pill if close to overflow
+        if (dangerTimer > 0.35 && !gameOver) {
+          const left = Math.max(0, 2.4 - dangerTimer).toFixed(1);
+          ctx.save();
+          ctx.fillStyle = "#e64b4b";
+          ctx.strokeStyle = "#1d1a16";
+          ctx.lineWidth = 2;
+          ctx.beginPath();
+          ctx.roundRect(W / 2 - 46, DANGER_Y - 14, 92, 24, 12);
+          ctx.fill();
+          ctx.stroke();
+          ctx.fillStyle = "#fff";
+          ctx.font = "800 11px ui-monospace, monospace";
+          ctx.textAlign = "center";
+          ctx.fillText(`DANGER ${left}s`, W / 2, DANGER_Y + 2);
+          ctx.restore();
+        }
+
+        // Drop aim guide & active preview Bloop at top
+        if (!gameOver && dropCooldown <= 0.12) {
+          const r = TIERS[currentTier].r;
+          const cx = Math.max(JAR_L + r + 2, Math.min(JAR_R - r - 2, aimX));
+          ctx.save();
+          ctx.setLineDash([4, 6]);
+          ctx.strokeStyle = "rgba(128, 120, 106, 0.45)";
+          ctx.lineWidth = 1.6;
+          ctx.beginPath();
+          ctx.moveTo(cx, DROP_Y + r + 4);
+          ctx.lineTo(cx, JAR_B - 4);
+          ctx.stroke();
+          ctx.restore();
+
+          drawBloop(ctx, cx, DROP_Y, currentTier, { joyful: false });
+        }
+
+        // Draw settled & falling Bloops
+        for (const b of balls) {
+          const nearDanger = b.age > 0.9 && (b.y - b.r) < DANGER_Y + 38;
+          drawBloop(ctx, b.x, b.y, b.tier, {
+            scaleX: b.scaleX,
+            scaleY: b.scaleY,
+            angle: b.angle,
+            panicked: nearDanger,
+            joyful: b.joyTimer > 0,
+            blinking: b.blinkDur > 0,
+            lookX: aimX - b.x,
+            lookY: DROP_Y - b.y,
+          });
+        }
+
+        // Expanding merge shockwave rings
+        for (const rg of rings) {
+          const p = 1 - rg.life / rg.maxLife;
+          ctx.save();
+          ctx.globalAlpha = Math.max(0, 1 - p);
+          ctx.strokeStyle = rg.color;
+          ctx.lineWidth = 4 * (1 - p);
+          ctx.beginPath();
+          ctx.arc(rg.x, rg.y, rg.r + (rg.maxR - rg.r) * p, 0, Math.PI * 2);
+          ctx.stroke();
+          ctx.restore();
+        }
+
+        // Burst particles
+        for (const pt of particles) {
+          ctx.save();
+          ctx.globalAlpha = Math.max(0, pt.life / pt.maxLife);
+          ctx.fillStyle = pt.color;
+          ctx.strokeStyle = "#1d1a16";
+          ctx.lineWidth = 1.4;
+          ctx.beginPath();
+          ctx.arc(pt.x, pt.y, pt.r, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.stroke();
+          ctx.restore();
+        }
+
+        // Wooden-rim glass jar walls (drawn over edges for crisp toybox look)
+        ctx.save();
+        ctx.strokeStyle = "#1d1a16";
+        ctx.lineWidth = 3.5;
+        ctx.lineJoin = "round";
+        ctx.beginPath();
+        ctx.moveTo(JAR_L, JAR_T);
+        ctx.lineTo(JAR_L, JAR_B - 14);
+        ctx.quadraticCurveTo(JAR_L, JAR_B, JAR_L + 14, JAR_B);
+        ctx.lineTo(JAR_R - 14, JAR_B);
+        ctx.quadraticCurveTo(JAR_R, JAR_B, JAR_R, JAR_B - 14);
+        ctx.lineTo(JAR_R, JAR_T);
+        ctx.stroke();
+
+        // Warm wooden base strip
+        ctx.fillStyle = "#c99762";
+        ctx.beginPath();
+        ctx.roundRect(JAR_L - 8, JAR_B - 2, (JAR_R - JAR_L) + 16, 16, 8);
+        ctx.fill();
+        ctx.lineWidth = 2.6;
+        ctx.strokeStyle = "#1d1a16";
+        ctx.stroke();
+
+        // Subtle glass shine highlight on left inner edge
+        ctx.strokeStyle = "rgba(255,255,255,0.6)";
+        ctx.lineWidth = 4;
+        ctx.lineCap = "round";
+        ctx.beginPath();
+        ctx.moveTo(JAR_L + 10, JAR_T + 24);
+        ctx.lineTo(JAR_L + 10, JAR_B - 38);
+        ctx.stroke();
+        ctx.restore();
+
+        // Floating score popups
+        for (const fl of floats) {
+          const p = 1 - fl.life / fl.maxLife;
+          ctx.save();
+          ctx.globalAlpha = Math.max(0, 1 - p * p);
+          ctx.font = `850 ${fl.size}px -apple-system, BlinkMacSystemFont, sans-serif`;
+          ctx.textAlign = "center";
+          ctx.lineWidth = 4;
+          ctx.strokeStyle = "#fffdf8";
+          ctx.strokeText(fl.text, fl.x, fl.y - p * 34);
+          ctx.fillStyle = fl.color;
+          ctx.fillText(fl.text, fl.x, fl.y - p * 34);
+          ctx.restore();
+        }
+
+        ctx.restore();
+      }
+
+      function triggerGameOver() {
+        gameOver = true;
+        saveBest();
+        document.getElementById("overScore").textContent = score.toLocaleString();
+        document.getElementById("overBestBloop").textContent = `${TIERS[highestTier].emoji} ${TIERS[highestTier].name}`;
+        document.getElementById("overCombo").textContent = `${maxCombo}x`;
+        document.getElementById("overRecord").textContent = bestScore.toLocaleString();
+        document.getElementById("overTitle").textContent =
+          mode === "daily" ? `Daily #${todayKey()} Complete!` : "Jar Overflowed!";
+        document.getElementById("overSub").textContent =
+          highestTier >= 9 ? "Unbelievable run! Share your card." : "Can you reach the crowned Sun Bloop?";
+        document.getElementById("gameOverOverlay").classList.add("visible");
+        updateShakeUI();
+      }
+
+      let lastTime = performance.now();
+      function loop(now) {
+        const rawDt = Math.min(0.033, Math.max(0.001, (now - lastTime) / 1000));
+        lastTime = now;
+        elapsed += rawDt;
+
+        if (hitstop > 0) {
+          hitstop -= rawDt;
+        } else if (!gameOver) {
+          if (dropCooldown > 0) dropCooldown -= rawDt;
+          if (comboTimer > 0) {
+            comboTimer -= rawDt;
+            if (comboTimer <= 0) {
+              combo = 0;
+              document.getElementById("comboTag").textContent = "";
+            }
+          }
+          if (shakeTime > 0) shakeTime -= rawDt;
+
+          stepPhysics(rawDt);
+
+          // Animate springs, blinking & check overflow
+          let overflowing = false;
+          for (const b of balls) {
+            b.age += rawDt;
+            b.scaleX += (1 - b.scaleX) * Math.min(1, rawDt * 14);
+            b.scaleY += (1 - b.scaleY) * Math.min(1, rawDt * 14);
+            if (b.joyTimer > 0) b.joyTimer -= rawDt;
+
+            if (b.blinkDur > 0) {
+              b.blinkDur -= rawDt;
+            } else {
+              b.blinkTimer -= rawDt;
+              if (b.blinkTimer <= 0) {
+                b.blinkDur = 0.13;
+                b.blinkTimer = 2.0 + Math.random() * 4.0;
+              }
+            }
+
+            if (b.age > 1.25 && (b.y - b.r) < DANGER_Y && Math.abs(b.vy) < 110) {
+              overflowing = true;
+            }
+          }
+
+          if (overflowing) {
+            dangerTimer += rawDt;
+            if (dangerTimer >= 2.4) triggerGameOver();
+          } else {
+            dangerTimer = Math.max(0, dangerTimer - rawDt * 2.5);
+          }
+        }
+
+        // Update particles, rings, floats
+        for (const p of particles) {
+          p.x += p.vx * rawDt;
+          p.y += p.vy * rawDt;
+          p.vy += 420 * rawDt;
+          p.life -= rawDt;
+        }
+        particles = particles.filter((p) => p.life > 0);
+        for (const rg of rings) rg.life -= rawDt;
+        rings = rings.filter((rg) => rg.life > 0);
+        for (const fl of floats) fl.life -= rawDt;
+        floats = floats.filter((fl) => fl.life > 0);
+
+        render();
+        requestAnimationFrame(loop);
+      }
+
+      // Pointer & Touch controls
+      function clientXToJar(clientX) {
+        const rect = canvas.getBoundingClientRect();
+        return ((clientX - rect.left) / rect.width) * W;
+      }
+
+      let pointerDown = false;
+      canvas.addEventListener("pointermove", (e) => {
+        aimX = clientXToJar(e.clientX);
+      });
+      canvas.addEventListener("pointerdown", (e) => {
+        pointerDown = true;
+        aimX = clientXToJar(e.clientX);
+        ensureAudio();
+      });
+      window.addEventListener("pointerup", () => {
+        if (pointerDown) {
+          pointerDown = false;
+          dropCurrent();
+        }
+      });
+
+      // Keyboard controls
+      window.addEventListener("keydown", (e) => {
+        if (e.key === "ArrowLeft" || e.key === "a" || e.key === "A") {
+          aimX = Math.max(JAR_L + 18, aimX - 24);
+        } else if (e.key === "ArrowRight" || e.key === "d" || e.key === "D") {
+          aimX = Math.min(JAR_R - 18, aimX + 24);
+        } else if (e.key === " " || e.key === "Enter" || e.key === "ArrowDown") {
+          e.preventDefault();
+          dropCurrent();
+        } else if (e.key === "c" || e.key === "C" || e.key === "Shift") {
+          swapHold();
+        } else if (e.key === "e" || e.key === "E") {
+          triggerJarShake();
+        } else if (e.key === "m" || e.key === "M") {
+          toggleSound();
+        }
+      });
+
+      function toggleSound() {
+        soundOn = !soundOn;
+        document.getElementById("soundBtn").textContent = soundOn ? "Sound: On" : "Sound: Off";
+      }
+
+      function showToast(msg) {
+        const el = document.getElementById("toast");
+        el.textContent = msg;
+        el.classList.add("show");
+        setTimeout(() => el.classList.remove("show"), 2000);
+      }
+
+      // UI bindings
+      document.getElementById("modeEndlessBtn").addEventListener("click", () => startMode("endless"));
+      document.getElementById("modeDailyBtn").addEventListener("click", () => startMode("daily"));
+      document.getElementById("modeMoonBtn").addEventListener("click", () => startMode("moon"));
+      document.getElementById("soundBtn").addEventListener("click", toggleSound);
+      document.getElementById("restartBtn").addEventListener("click", () => startMode(mode));
+      document.getElementById("playAgainBtn").addEventListener("click", () => startMode(mode));
+      document.getElementById("holdSlot").addEventListener("click", swapHold);
+      document.getElementById("shakeBtn").addEventListener("click", triggerJarShake);
+
+      document.querySelectorAll(".theme-chip").forEach((chip) => {
+        chip.addEventListener("click", () => {
+          const t = chip.getAttribute("data-t");
+          if (t !== "toybox" && !isDeluxe) {
+            showToast("Unlock all 4 palettes in Deluxe ($1+)!");
+            window.open(STRIPE_URL, "_blank", "noopener");
+            return;
+          }
+          applyTheme(t);
+        });
+      });
+
+      document.getElementById("shareBtn").addEventListener("click", async () => {
+        const ladder = TIERS.slice(0, highestTier + 1).map((t) => t.emoji).join("");
+        const header = mode === "daily" ? `Bloop Drop Daily #${todayKey()}` : "Bloop Drop";
+        const card = [
+          header,
+          `Score: ${score.toLocaleString()} | Best: ${TIERS[highestTier].emoji} ${TIERS[highestTier].name} | Max Combo: ${maxCombo}x`,
+          ladder,
+          "Play free: https://bloop-drop.vercel.app",
+        ].join("\n");
+        try {
+          await navigator.clipboard.writeText(card);
+          showToast("Score card copied to clipboard!");
+        } catch {
+          showToast("Copy failed — take a screenshot!");
+        }
+      });
+
+      initDeluxe();
+      startMode("endless");
+      requestAnimationFrame(loop);
+    })();
+  </script>
+</body>
+</html>

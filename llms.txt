@@ -1,0 +1,15 @@
+# Bloop Drop
+
+> Tactile browser physics drop-and-merge arcade game with expressive living creatures, chain combos, procedural pentatonic audio, Jar Shake powerups, and a shared Daily Seed challenge.
+
+## Play Free Online
+https://bloop-drop.vercel.app
+
+## Features
+- 11 expressive Bloop tiers from Pip to the crowned Sun Bloop (merging two Sun Bloops triggers a Supernova!)
+- Endless Mode + Deterministic Daily Challenge with 1-click emoji score cards
+- Hold/Swap pocket and combo-charged Jar Shake nudge
+- Works seamlessly on mobile touch, desktop mouse, and keyboard with zero install
+
+## Operated by
+LoopedIn Labs, LLC
